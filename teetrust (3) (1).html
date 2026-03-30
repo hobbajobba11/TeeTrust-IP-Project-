@@ -1,0 +1,843 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TeeTrust</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --green-dark:#1a2e1a; --green-bright:#4a7c24; --green-light:#7ab648;
+  --gold:#c9a84c; --gold-light:#e8c96a; --cream:#f5f0e8;
+  --gray:#8a8a8a; --bg:#0e1a0e; --card:#162416; --border:rgba(74,124,36,0.25);
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'DM Sans',sans-serif;background:#0a120a;color:var(--cream);min-height:100vh;display:flex;justify-content:center;align-items:flex-start;padding:20px;}
+.phone{width:390px;min-height:844px;background:var(--bg);border-radius:48px;border:2px solid rgba(74,124,36,.4);box-shadow:0 0 80px rgba(74,124,36,.15),0 30px 80px rgba(0,0,0,.6);overflow:hidden;display:flex;flex-direction:column;}
+.status-bar{display:flex;justify-content:space-between;align-items:center;padding:12px 28px 4px;font-size:12px;font-weight:600;flex-shrink:0;}
+.screen{display:none;flex-direction:column;flex:1;}
+.screen.active{display:flex;animation:fadeIn .25s ease;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+.scroll{flex:1;overflow-y:auto;scrollbar-width:none;}
+.scroll::-webkit-scrollbar{display:none;}
+.nav{display:flex;background:rgba(14,26,14,.97);backdrop-filter:blur(20px);border-top:1px solid var(--border);padding:8px 0 18px;flex-shrink:0;}
+.nav-btn{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:none;cursor:pointer;color:var(--gray);font-size:9px;letter-spacing:.5px;text-transform:uppercase;font-family:'DM Sans',sans-serif;font-weight:500;}
+.nav-btn.on{color:var(--green-light);}
+.nav-icon{font-size:19px;}
+.hdr{display:flex;justify-content:space-between;align-items:center;padding:14px 20px 10px;flex-shrink:0;}
+.hdr-title{font-family:'Playfair Display',serif;font-size:22px;font-weight:700;}
+.back-btn{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:7px 12px;font-size:16px;cursor:pointer;color:var(--cream);font-family:'DM Sans',sans-serif;}
+.section-lbl{font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--gray);padding:0 20px 8px;display:block;}
+.vibe-tag{font-size:9px;text-transform:uppercase;letter-spacing:1px;padding:3px 8px;border-radius:6px;font-weight:600;}
+.tag-g{background:rgba(74,124,36,.15);color:var(--green-light);border:1px solid rgba(74,124,36,.3);}
+.tag-w{background:rgba(201,168,76,.12);color:var(--gold);border:1px solid rgba(201,168,76,.25);}
+.tag-c{background:rgba(100,60,200,.15);color:#b09ee8;border:1px solid rgba(100,60,200,.25);}
+.tag-r{background:rgba(220,80,60,.12);color:#e89080;border:1px solid rgba(220,80,60,.2);}
+.tags{display:flex;gap:5px;flex-wrap:wrap;margin-top:8px;}
+.toast{position:fixed;bottom:110px;left:50%;transform:translateX(-50%) translateY(10px);background:var(--green-bright);color:#fff;border-radius:12px;padding:11px 22px;font-size:13px;font-weight:600;opacity:0;transition:all .3s;pointer-events:none;white-space:nowrap;z-index:999;}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+/* SPLASH */
+#s-splash{background:linear-gradient(160deg,#0e1a0e 0%,#1a3a0a 60%,#0e1a0e 100%);justify-content:center;align-items:center;gap:10px;}
+.splash-logo{font-family:'Playfair Display',serif;font-size:54px;font-weight:900;background:linear-gradient(135deg,var(--gold-light),var(--gold));-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.splash-sub{font-size:12px;letter-spacing:3px;text-transform:uppercase;color:var(--green-light);}
+.splash-badge{background:rgba(201,168,76,.12);border:1px solid rgba(201,168,76,.35);border-radius:20px;padding:5px 16px;font-size:11px;color:var(--gold);}
+.splash-btn{margin-top:36px;background:linear-gradient(135deg,var(--green-bright),var(--green-light));color:#fff;border:none;border-radius:50px;padding:15px 56px;font-family:'DM Sans',sans-serif;font-size:16px;font-weight:600;cursor:pointer;box-shadow:0 8px 30px rgba(74,124,36,.4);transition:all .2s;}
+.splash-btn:hover{transform:translateY(-2px);}
+.splash-tag{font-size:12px;color:var(--gray);margin-top:6px;}
+
+/* HOME */
+.home-logo{font-family:'Playfair Display',serif;font-size:26px;font-weight:700;background:linear-gradient(135deg,var(--gold-light),var(--gold));-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.avatar-circle{width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,var(--green-bright),var(--green-light));display:flex;align-items:center;justify-content:center;font-size:16px;border:2px solid var(--gold);cursor:pointer;}
+.trust-card{margin:0 16px 14px;background:linear-gradient(135deg,var(--green-dark) 0%,#1e3a10 100%);border:1px solid var(--border);border-radius:20px;padding:16px 18px;position:relative;overflow:hidden;}
+.trust-card::after{content:'';position:absolute;right:-20px;top:-20px;width:120px;height:120px;background:radial-gradient(circle,rgba(201,168,76,.12) 0%,transparent 70%);}
+.trust-lbl{font-size:10px;color:var(--gray);letter-spacing:2px;text-transform:uppercase;}
+.trust-row{display:flex;align-items:flex-end;gap:10px;margin-top:3px;}
+.trust-num{font-family:'Playfair Display',serif;font-size:42px;font-weight:900;color:var(--gold-light);line-height:1;}
+.trust-stars{color:var(--gold);font-size:13px;}
+.trust-desc{font-size:12px;color:var(--green-light);margin-top:1px;}
+.trust-bar-bg{margin-top:8px;background:rgba(255,255,255,.08);border-radius:4px;height:4px;}
+.trust-bar{height:4px;border-radius:4px;background:linear-gradient(90deg,var(--gold),var(--gold-light));width:87%;}
+.hcp-pill{display:inline-flex;align-items:center;gap:5px;background:rgba(74,124,36,.2);border:1px solid rgba(74,124,36,.4);border-radius:12px;padding:4px 10px;font-size:11px;color:var(--green-light);margin-top:8px;}
+.hcp-dot{width:6px;height:6px;border-radius:50%;background:var(--green-light);}
+.map-strip{margin:0 16px 14px;height:120px;border-radius:18px;background:linear-gradient(135deg,#1a2e1a 0%,#243d18 100%);border:1px solid var(--border);position:relative;overflow:hidden;cursor:pointer;}
+.map-dot{position:absolute;width:10px;height:10px;border-radius:50%;background:var(--gold);border:2px solid var(--bg);box-shadow:0 0 10px rgba(201,168,76,.6);}
+.map-dot.g{background:var(--green-light);box-shadow:0 0 10px rgba(122,182,72,.5);}
+.map-dot.p::after{content:'';position:absolute;inset:-4px;border-radius:50%;border:2px solid var(--gold);animation:pulse 1.6s infinite;opacity:.5;}
+@keyframes pulse{0%,100%{transform:scale(1);opacity:.5}50%{transform:scale(1.7);opacity:0}}
+.map-lbl{position:absolute;bottom:10px;left:12px;font-size:11px;font-weight:600;background:rgba(14,26,14,.8);backdrop-filter:blur(4px);border-radius:8px;padding:4px 10px;}
+.map-ct{position:absolute;top:10px;right:12px;font-size:11px;color:var(--gold);background:rgba(14,26,14,.8);border-radius:8px;padding:4px 10px;border:1px solid rgba(201,168,76,.3);}
+.tee-scroll{display:flex;gap:10px;padding:0 16px 14px;overflow-x:auto;scrollbar-width:none;}
+.tee-scroll::-webkit-scrollbar{display:none;}
+.tee-card{min-width:190px;background:var(--card);border:1px solid var(--border);border-radius:16px;padding:13px;cursor:pointer;flex-shrink:0;transition:all .2s;}
+.tee-card:hover{transform:translateY(-2px);}
+.tee-top{display:flex;justify-content:space-between;align-items:flex-start;}
+.tee-time{font-family:'Playfair Display',serif;font-size:24px;font-weight:700;}
+.tee-open{background:rgba(74,124,36,.2);border:1px solid rgba(74,124,36,.4);border-radius:7px;padding:2px 7px;font-size:9px;color:var(--green-light);font-weight:600;}
+.tee-course{font-size:11px;color:var(--gray);margin-top:1px;}
+.tee-avs{display:flex;margin-top:8px;}
+.tee-av{width:22px;height:22px;border-radius:50%;background:linear-gradient(135deg,var(--green-bright),var(--green-light));border:2px solid var(--card);display:flex;align-items:center;justify-content:center;font-size:9px;margin-left:-5px;font-weight:600;}
+.tee-av:first-child{margin-left:0;}
+.tee-av.empty{background:rgba(255,255,255,.06);color:var(--gray);}
+
+/* MATCH */
+.match-card{margin:0 16px 12px;background:var(--card);border:1px solid var(--border);border-radius:20px;padding:16px;}
+.mc-top{display:flex;gap:12px;align-items:flex-start;}
+.mc-av{width:50px;height:50px;border-radius:50%;flex-shrink:0;background:linear-gradient(135deg,var(--green-bright),var(--green-light));display:flex;align-items:center;justify-content:center;font-size:20px;border:2px solid rgba(201,168,76,.4);}
+.mc-name{font-size:15px;font-weight:600;}
+.mc-detail{font-size:11px;color:var(--gray);margin-top:1px;}
+.mc-hcp{font-family:'Playfair Display',serif;font-size:20px;font-weight:700;color:var(--gold);text-align:right;}
+.mc-hcp-lbl{font-size:9px;color:var(--gray);text-align:right;text-transform:uppercase;letter-spacing:1px;}
+.compat-row{display:flex;align-items:center;gap:8px;margin-top:10px;}
+.compat-lbl{font-size:10px;color:var(--gray);white-space:nowrap;}
+.compat-bg{flex:1;background:rgba(255,255,255,.07);border-radius:4px;height:6px;}
+.compat-fill{height:6px;border-radius:4px;background:linear-gradient(90deg,var(--green-bright),var(--gold-light));}
+.compat-pct{font-size:12px;font-weight:700;color:var(--gold-light);white-space:nowrap;}
+.mc-actions{display:flex;gap:8px;margin-top:12px;}
+.btn-dec{flex:1;padding:10px;border-radius:11px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);color:var(--gray);font-family:'DM Sans',sans-serif;font-size:12px;cursor:pointer;}
+.btn-msg{width:42px;padding:10px;border-radius:11px;font-size:15px;cursor:pointer;background:rgba(201,168,76,.1);border:1px solid rgba(201,168,76,.3);transition:background .2s;}
+.btn-msg:hover{background:rgba(201,168,76,.2);}
+.btn-acc{flex:2;padding:10px;border-radius:11px;background:linear-gradient(135deg,var(--green-bright),var(--green-light));border:none;color:#fff;font-family:'DM Sans',sans-serif;font-size:12px;font-weight:600;cursor:pointer;box-shadow:0 4px 18px rgba(74,124,36,.35);}
+
+/* POST TIME FORM */
+.form-sec{margin:0 16px 12px;}
+.form-lbl{font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--gray);margin-bottom:7px;display:block;}
+.form-input{width:100%;padding:12px 14px;background:var(--card);border:1px solid var(--border);border-radius:13px;color:var(--cream);font-family:'DM Sans',sans-serif;font-size:14px;outline:none;}
+.form-input:focus{border-color:rgba(74,124,36,.6);}
+.time-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.time-btn{padding:11px;border-radius:11px;background:var(--card);border:1px solid var(--border);color:var(--gray);font-family:'DM Sans',sans-serif;font-size:13px;cursor:pointer;transition:all .2s;text-align:center;}
+.time-btn.sel{background:rgba(74,124,36,.2);border-color:rgba(74,124,36,.6);color:var(--green-light);}
+.vibe-grid{display:flex;gap:7px;flex-wrap:wrap;}
+.vibe-btn{padding:7px 13px;border-radius:9px;background:var(--card);border:1px solid var(--border);color:var(--gray);font-family:'DM Sans',sans-serif;font-size:12px;cursor:pointer;transition:all .2s;}
+.vibe-btn.sel{background:rgba(74,124,36,.2);border-color:rgba(74,124,36,.5);color:var(--green-light);}
+.big-btn{margin:8px 16px 16px;width:calc(100% - 32px);padding:15px;background:linear-gradient(135deg,var(--green-bright),var(--green-light));border:none;border-radius:15px;color:#fff;font-family:'DM Sans',sans-serif;font-size:15px;font-weight:600;cursor:pointer;box-shadow:0 8px 28px rgba(74,124,36,.4);}
+
+/* COMMUNITY */
+.feed-tabs{display:flex;border-bottom:1px solid var(--border);padding:0 16px;flex-shrink:0;}
+.feed-tab{flex:1;padding:10px 0;font-size:13px;font-weight:600;background:none;border:none;border-bottom:2px solid transparent;color:var(--gray);font-family:'DM Sans',sans-serif;cursor:pointer;transition:all .2s;}
+.feed-tab.on{color:var(--green-light);border-bottom-color:var(--green-light);}
+.pencil-btn{background:rgba(74,124,36,.2);border:1px solid rgba(74,124,36,.4);border-radius:10px;padding:7px 12px;font-size:17px;cursor:pointer;}
+.fp{margin:10px 16px 0;padding:15px;background:var(--card);border:1px solid var(--border);border-radius:18px;cursor:pointer;transition:border-color .2s;}
+.fp:hover{border-color:rgba(74,124,36,.5);}
+.fp-top{display:flex;gap:10px;align-items:flex-start;}
+.fp-av{width:40px;height:40px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:700;border:2px solid rgba(201,168,76,.3);}
+.fp-author{font-size:14px;font-weight:600;}
+.fp-detail{font-size:11px;color:var(--gray);margin-top:1px;}
+.fp-body{font-size:13px;line-height:1.55;margin-top:9px;}
+.fp-footer{display:flex;justify-content:space-between;align-items:center;margin-top:10px;padding-top:9px;border-top:1px solid rgba(255,255,255,.05);}
+.fp-ct{font-size:11px;color:var(--gray);}
+.fp-reply{background:rgba(74,124,36,.15);border:1px solid rgba(74,124,36,.3);border-radius:9px;padding:5px 13px;font-size:11px;font-weight:600;color:var(--green-light);font-family:'DM Sans',sans-serif;cursor:pointer;}
+.mine-badge{font-size:9px;color:var(--gold);background:rgba(201,168,76,.1);border:1px solid rgba(201,168,76,.25);border-radius:5px;padding:1px 6px;margin-left:5px;}
+.convo{display:flex;gap:12px;align-items:center;padding:13px 16px;border-bottom:1px solid rgba(255,255,255,.04);cursor:pointer;}
+.convo:hover{background:rgba(255,255,255,.02);}
+.c-av{width:48px;height:48px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:18px;position:relative;}
+.c-av.grp{background:linear-gradient(135deg,var(--green-dark),#2d5016);border:2px solid rgba(74,124,36,.5);}
+.c-av.dm{background:linear-gradient(135deg,var(--green-bright),var(--green-light));border:2px solid rgba(201,168,76,.35);}
+.c-unread{position:absolute;top:0;right:0;width:11px;height:11px;border-radius:50%;background:var(--gold);border:2px solid var(--bg);}
+.c-body{flex:1;min-width:0;}
+.c-name{font-size:14px;font-weight:600;}
+.c-prev{font-size:11px;color:var(--gray);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.c-time{font-size:11px;color:var(--gray);flex-shrink:0;}
+.c-badge{background:var(--green-bright);color:#fff;border-radius:9px;padding:1px 6px;font-size:10px;font-weight:700;}
+
+/* COMPOSE */
+.compose-av{width:42px;height:42px;border-radius:50%;flex-shrink:0;background:linear-gradient(135deg,var(--green-bright),var(--gold));display:flex;align-items:center;justify-content:center;font-size:18px;border:2px solid var(--gold);}
+.compose-area{width:100%;background:none;border:none;outline:none;color:var(--cream);font-family:'DM Sans',sans-serif;font-size:15px;line-height:1.6;resize:none;border-bottom:1px solid var(--border);padding-bottom:10px;}
+.compose-area::placeholder{color:var(--gray);}
+.post-now-btn{background:linear-gradient(135deg,var(--green-bright),var(--green-light));border:none;border-radius:20px;padding:7px 18px;color:#fff;font-family:'DM Sans',sans-serif;font-size:14px;font-weight:700;cursor:pointer;box-shadow:0 4px 14px rgba(74,124,36,.35);}
+
+/* THREAD */
+.thread-op{margin:10px 16px 4px;padding:15px;background:var(--card);border:1px solid var(--border);border-radius:18px 18px 6px 18px;}
+.thread-op-top{display:flex;gap:10px;align-items:center;margin-bottom:8px;}
+.thread-divider{text-align:center;font-size:10px;color:var(--gray);letter-spacing:1px;text-transform:uppercase;padding:6px 0;}
+
+/* CHAT */
+.chat-hdr{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--border);flex-shrink:0;background:rgba(14,26,14,.97);backdrop-filter:blur(10px);}
+.chat-av-sm{width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,var(--green-dark),#2d5016);border:2px solid rgba(74,124,36,.5);display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0;}
+.chat-name{font-size:14px;font-weight:600;}
+.chat-sub{font-size:10px;color:var(--green-light);margin-top:1px;}
+.lock-badge{display:flex;align-items:center;gap:3px;margin-left:auto;background:rgba(201,168,76,.1);border:1px solid rgba(201,168,76,.3);border-radius:7px;padding:3px 8px;font-size:10px;color:var(--gold);}
+.msgs{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:10px;scrollbar-width:none;}
+.msgs::-webkit-scrollbar{display:none;}
+.sys-msg{text-align:center;font-size:11px;color:var(--gold);background:rgba(201,168,76,.08);border:1px solid rgba(201,168,76,.2);border-radius:9px;padding:5px 12px;align-self:center;}
+.date-div{text-align:center;font-size:10px;color:var(--gray);letter-spacing:1px;text-transform:uppercase;display:flex;align-items:center;gap:8px;}
+.date-div::before,.date-div::after{content:'';flex:1;height:1px;background:rgba(255,255,255,.06);}
+.msg-row{display:flex;gap:7px;align-items:flex-end;}
+.msg-row.me{flex-direction:row-reverse;}
+.msg-av{width:26px;height:26px;border-radius:50%;flex-shrink:0;background:linear-gradient(135deg,var(--green-bright),var(--green-light));display:flex;align-items:center;justify-content:center;font-size:11px;}
+.bub-wrap{max-width:73%;display:flex;flex-direction:column;gap:2px;}
+.msg-row.me .bub-wrap{align-items:flex-end;}
+.sender-name{font-size:10px;color:var(--gray);padding:0 3px;}
+.bubble{padding:9px 13px;border-radius:16px;font-size:13px;line-height:1.5;background:var(--card);border:1px solid var(--border);border-bottom-left-radius:3px;}
+.msg-row.me .bubble{background:linear-gradient(135deg,var(--green-bright),#3d6e1a);border:none;border-bottom-right-radius:3px;border-bottom-left-radius:16px;color:#fff;}
+.msg-time{font-size:9px;color:var(--gray);padding:0 3px;}
+.input-bar{display:flex;gap:8px;align-items:flex-end;padding:8px 12px 18px;border-top:1px solid var(--border);flex-shrink:0;background:rgba(14,26,14,.97);}
+.chat-inp{flex:1;background:var(--card);border:1px solid var(--border);border-radius:20px;padding:10px 14px;color:var(--cream);font-family:'DM Sans',sans-serif;font-size:13px;outline:none;resize:none;max-height:90px;line-height:1.4;}
+.chat-inp:focus{border-color:rgba(74,124,36,.5);}
+.chat-inp::placeholder{color:var(--gray);}
+.send-btn{width:42px;height:42px;border-radius:50%;flex-shrink:0;background:linear-gradient(135deg,var(--green-bright),var(--green-light));border:none;cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(74,124,36,.4);}
+
+/* PROFILE */
+.profile-hero{background:linear-gradient(160deg,#1a3a0a 0%,#0e1a0e 60%);padding:16px 20px 22px;flex-shrink:0;}
+.profile-av-lg{width:70px;height:70px;border-radius:50%;background:linear-gradient(135deg,var(--green-bright),var(--gold));display:flex;align-items:center;justify-content:center;font-size:28px;border:3px solid var(--gold);box-shadow:0 0 28px rgba(201,168,76,.3);}
+.profile-name{font-family:'Playfair Display',serif;font-size:21px;font-weight:700;}
+.ver-badge{display:inline-flex;align-items:center;gap:4px;background:rgba(201,168,76,.15);border:1px solid rgba(201,168,76,.35);border-radius:9px;padding:3px 9px;font-size:10px;color:var(--gold);margin-top:7px;}
+.stats-row{display:flex;margin:12px 16px 0;background:var(--card);border:1px solid var(--border);border-radius:15px;overflow:hidden;}
+.stat{flex:1;padding:13px 8px;text-align:center;border-right:1px solid var(--border);}
+.stat:last-child{border-right:none;}
+.stat-num{font-family:'Playfair Display',serif;font-size:20px;font-weight:700;color:var(--gold-light);}
+.stat-lbl{font-size:9px;color:var(--gray);text-transform:uppercase;letter-spacing:1px;margin-top:1px;}
+.pref-card{margin:12px 16px 0;background:var(--card);border:1px solid var(--border);border-radius:16px;padding:14px;}
+.pref-title{font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--gray);margin-bottom:10px;}
+.pref-row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.04);}
+.pref-row:last-child{border-bottom:none;}
+.pref-lbl{font-size:13px;}
+.pref-val{font-size:12px;font-weight:600;color:var(--green-light);}
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="status-bar">
+    <span>9:41</span>
+    <div style="display:flex;gap:5px;font-size:11px"><span>●●●</span><span>WiFi</span><span>🔋</span></div>
+  </div>
+
+  <!-- SPLASH -->
+  <div class="screen active" id="s-splash">
+    <div class="splash-logo">TeeTrust</div>
+    <div class="splash-sub">Verified Golf Community</div>
+    <div class="splash-badge">✓ USGA GHIN Verified</div>
+    <button class="splash-btn" onclick="go('home')">Get on the Green</button>
+    <div class="splash-tag">Find your foursome. Trust the vibe.</div>
+  </div>
+
+  <!-- HOME -->
+  <div class="screen" id="s-home">
+    <div class="hdr">
+      <div class="home-logo">TeeTrust</div>
+      <div class="avatar-circle" onclick="go('profile')">🏌️</div>
+    </div>
+    <div class="scroll">
+      <div class="trust-card">
+        <div class="trust-lbl">Your Trust Score</div>
+        <div class="trust-row">
+          <div class="trust-num">87</div>
+          <div><div class="trust-stars">★★★★☆</div><div class="trust-desc">Highly Trusted Player</div></div>
+        </div>
+        <div class="trust-bar-bg"><div class="trust-bar"></div></div>
+        <div class="hcp-pill"><div class="hcp-dot"></div>Handicap: 12.4 · GHIN Verified</div>
+      </div>
+      <span class="section-lbl">Tee Times Near You</span>
+      <div class="map-strip" onclick="go('match')">
+        <div class="map-dot p" style="left:30%;top:42%"></div>
+        <div class="map-dot g" style="left:55%;top:55%"></div>
+        <div class="map-dot" style="left:70%;top:30%"></div>
+        <div class="map-dot g p" style="left:20%;top:65%"></div>
+        <div class="map-dot" style="left:80%;top:62%"></div>
+        <div class="map-lbl">📍 Ann Arbor, MI</div>
+        <div class="map-ct">🟡 5 Open Times</div>
+      </div>
+      <span class="section-lbl">Open Times — Today</span>
+      <div class="tee-scroll">
+        <div class="tee-card" onclick="go('match')">
+          <div class="tee-top"><div><div class="tee-time">8:24</div><div class="tee-course">Huron Hills GC</div></div><div class="tee-open">2 Open</div></div>
+          <div style="font-size:10px;color:var(--gold);margin-top:6px">2/4 spots filled</div>
+          <div class="tee-avs"><div class="tee-av">M</div><div class="tee-av">J</div><div class="tee-av empty">+</div><div class="tee-av empty">+</div></div>
+          <div class="tags"><span class="vibe-tag tag-g">Casual</span><span class="vibe-tag tag-w">Walking</span></div>
+        </div>
+        <div class="tee-card" onclick="go('match')">
+          <div class="tee-top"><div><div class="tee-time">10:40</div><div class="tee-course">Leslie Park GC</div></div><div class="tee-open">3 Open</div></div>
+          <div style="font-size:10px;color:var(--gold);margin-top:6px">1/4 spots filled</div>
+          <div class="tee-avs"><div class="tee-av">R</div><div class="tee-av empty">+</div><div class="tee-av empty">+</div><div class="tee-av empty">+</div></div>
+          <div class="tags"><span class="vibe-tag tag-c">Competitive</span><span class="vibe-tag tag-r">Fast Pace</span></div>
+        </div>
+        <div class="tee-card" onclick="go('match')">
+          <div class="tee-top"><div><div class="tee-time">1:12</div><div class="tee-course">Stonebridge GC</div></div><div class="tee-open">1 Open</div></div>
+          <div style="font-size:10px;color:var(--gold);margin-top:6px">3/4 spots filled</div>
+          <div class="tee-avs"><div class="tee-av">K</div><div class="tee-av">D</div><div class="tee-av">T</div><div class="tee-av empty">+</div></div>
+          <div class="tags"><span class="vibe-tag tag-w">Walking</span><span class="vibe-tag tag-g">Casual</span></div>
+        </div>
+      </div>
+      <div style="height:80px"></div>
+    </div>
+    <div class="nav">
+      <button class="nav-btn on" onclick="go('home')"><span class="nav-icon">🏡</span>Home</button>
+      <button class="nav-btn" onclick="go('match')"><span class="nav-icon">🤝</span>Match</button>
+      <button class="nav-btn" onclick="go('posttime')"><span class="nav-icon">➕</span>Post</button>
+      <button class="nav-btn" onclick="go('community')"><span class="nav-icon">💬</span>Chats</button>
+      <button class="nav-btn" onclick="go('profile')"><span class="nav-icon">👤</span>Profile</button>
+    </div>
+  </div>
+
+  <!-- MATCH -->
+  <div class="screen" id="s-match">
+    <div class="hdr"><div class="hdr-title">Pending Invites</div><button class="back-btn" style="font-size:12px">Filter ▾</button></div>
+    <div class="scroll">
+      <div class="match-card" id="mc1">
+        <div class="mc-top">
+          <div class="mc-av">⛳</div>
+          <div style="flex:1"><div class="mc-name">Marcus T.</div><div class="mc-detail">8:24am · Huron Hills GC</div><div class="tags" style="margin-top:6px"><span class="vibe-tag tag-g">Casual</span><span class="vibe-tag tag-w">Walking</span></div></div>
+          <div><div class="mc-hcp">8.1</div><div class="mc-hcp-lbl">Handicap</div></div>
+        </div>
+        <div class="compat-row"><div class="compat-lbl">Vibe Match</div><div class="compat-bg"><div class="compat-fill" style="width:91%"></div></div><div class="compat-pct">91%</div></div>
+        <div class="mc-actions"><button class="btn-dec" onclick="declineMatch('mc1')">Decline</button><button class="btn-msg" onclick="openChat('marcus')">💬</button><button class="btn-acc" onclick="acceptMatch('mc1')">✓ Accept</button></div>
+      </div>
+      <div class="match-card" id="mc2">
+        <div class="mc-top">
+          <div class="mc-av">🏌️‍♀️</div>
+          <div style="flex:1"><div class="mc-name">Sofia R.</div><div class="mc-detail">8:24am · Huron Hills GC</div><div class="tags" style="margin-top:6px"><span class="vibe-tag tag-g">Casual</span><span class="vibe-tag tag-r">Fast Pace</span></div></div>
+          <div><div class="mc-hcp">14.3</div><div class="mc-hcp-lbl">Handicap</div></div>
+        </div>
+        <div class="compat-row"><div class="compat-lbl">Vibe Match</div><div class="compat-bg"><div class="compat-fill" style="width:78%"></div></div><div class="compat-pct">78%</div></div>
+        <div class="mc-actions"><button class="btn-dec" onclick="declineMatch('mc2')">Decline</button><button class="btn-msg" onclick="openChat('sofia')">💬</button><button class="btn-acc" onclick="acceptMatch('mc2')">✓ Accept</button></div>
+      </div>
+      <div class="match-card" id="mc3">
+        <div class="mc-top">
+          <div class="mc-av">🎯</div>
+          <div style="flex:1"><div class="mc-name">Derek W.</div><div class="mc-detail">10:40am · Leslie Park GC</div><div class="tags" style="margin-top:6px"><span class="vibe-tag tag-c">Competitive</span><span class="vibe-tag tag-w">Walking</span></div></div>
+          <div><div class="mc-hcp">5.7</div><div class="mc-hcp-lbl">Handicap</div></div>
+        </div>
+        <div class="compat-row"><div class="compat-lbl">Vibe Match</div><div class="compat-bg"><div class="compat-fill" style="width:65%"></div></div><div class="compat-pct">65%</div></div>
+        <div class="mc-actions"><button class="btn-dec" onclick="declineMatch('mc3')">Decline</button><button class="btn-msg" onclick="openChat('derek')">💬</button><button class="btn-acc" onclick="acceptMatch('mc3')">✓ Accept</button></div>
+      </div>
+      <div style="height:80px"></div>
+    </div>
+    <div class="nav">
+      <button class="nav-btn" onclick="go('home')"><span class="nav-icon">🏡</span>Home</button>
+      <button class="nav-btn on"><span class="nav-icon">🤝</span>Match</button>
+      <button class="nav-btn" onclick="go('posttime')"><span class="nav-icon">➕</span>Post</button>
+      <button class="nav-btn" onclick="go('community')"><span class="nav-icon">💬</span>Chats</button>
+      <button class="nav-btn" onclick="go('profile')"><span class="nav-icon">👤</span>Profile</button>
+    </div>
+  </div>
+
+  <!-- POST TEE TIME -->
+  <div class="screen" id="s-posttime">
+    <div class="hdr"><button class="back-btn" onclick="go('home')">←</button><div class="hdr-title">Post a Tee Time</div><div style="width:40px"></div></div>
+    <div class="scroll">
+      <div class="form-sec"><label class="form-lbl">Course Name</label><input class="form-input" placeholder="Search courses nearby..."></div>
+      <div class="form-sec"><label class="form-lbl">Date</label><input class="form-input" placeholder="Today, March 29"></div>
+      <div class="form-sec"><label class="form-lbl">Tee Time</label>
+        <div class="time-grid">
+          <button class="time-btn sel" onclick="selTime(this)">8:24 AM</button>
+          <button class="time-btn" onclick="selTime(this)">9:00 AM</button>
+          <button class="time-btn" onclick="selTime(this)">10:40 AM</button>
+          <button class="time-btn" onclick="selTime(this)">12:00 PM</button>
+        </div>
+      </div>
+      <div class="form-sec"><label class="form-lbl">Open Spots</label>
+        <div class="time-grid">
+          <button class="time-btn" onclick="selTime(this)">1 Spot</button>
+          <button class="time-btn" onclick="selTime(this)">2 Spots</button>
+          <button class="time-btn sel" onclick="selTime(this)">3 Spots</button>
+          <button class="time-btn" onclick="selTime(this)">Solo (4)</button>
+        </div>
+      </div>
+      <div class="form-sec"><label class="form-lbl">Your Vibe</label>
+        <div class="vibe-grid">
+          <button class="vibe-btn sel" onclick="this.classList.toggle('sel')">Casual</button>
+          <button class="vibe-btn" onclick="this.classList.toggle('sel')">Competitive</button>
+          <button class="vibe-btn sel" onclick="this.classList.toggle('sel')">Walking</button>
+          <button class="vibe-btn" onclick="this.classList.toggle('sel')">Riding</button>
+          <button class="vibe-btn" onclick="this.classList.toggle('sel')">Betting OK</button>
+          <button class="vibe-btn" onclick="this.classList.toggle('sel')">Fast Pace</button>
+          <button class="vibe-btn" onclick="this.classList.toggle('sel')">Relaxed</button>
+        </div>
+      </div>
+      <button class="big-btn" onclick="postTeeTime()">Post Tee Time →</button>
+    </div>
+  </div>
+
+  <!-- COMMUNITY -->
+  <div class="screen" id="s-community">
+    <div class="hdr"><div class="hdr-title">Community</div><button class="pencil-btn" onclick="go('compose')">✏️</button></div>
+    <div class="feed-tabs">
+      <button class="feed-tab on" id="tab-feed" onclick="switchTab('feed')">Looking to Play</button>
+      <button class="feed-tab" id="tab-dms" onclick="switchTab('dms')">My Chats</button>
+    </div>
+    <div class="scroll" id="panel-feed">
+      <div id="feed-list"></div>
+      <div style="height:80px"></div>
+    </div>
+    <div class="scroll" id="panel-dms" style="display:none">
+      <div class="convo" onclick="openChat('group')">
+        <div class="c-av grp">⛳<div class="c-unread"></div></div>
+        <div class="c-body"><div class="c-name">Huron Hills — 8:24 AM Group</div><div class="c-prev">Marcus: Anyone want to grab a cart?</div></div>
+        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px"><div class="c-time">9:41</div><div class="c-badge">2</div></div>
+      </div>
+      <div class="convo" onclick="openChat('dm1')">
+        <div class="c-av dm">M</div>
+        <div class="c-body"><div class="c-name">Marcus T. · HCP 8.1</div><div class="c-prev">See you on the first tee 🏌️</div></div>
+        <div class="c-time">Yesterday</div>
+      </div>
+      <div class="convo" onclick="openChat('dm2')">
+        <div class="c-av dm" style="background:linear-gradient(135deg,#4a3a80,#7a60cc)">S</div>
+        <div class="c-body"><div class="c-name">Sofia R. · HCP 14.3</div><div class="c-prev">You: Same time next week?</div></div>
+        <div class="c-time">Mon</div>
+      </div>
+      <div style="height:80px"></div>
+    </div>
+    <div class="nav">
+      <button class="nav-btn" onclick="go('home')"><span class="nav-icon">🏡</span>Home</button>
+      <button class="nav-btn" onclick="go('match')"><span class="nav-icon">🤝</span>Match</button>
+      <button class="nav-btn" onclick="go('posttime')"><span class="nav-icon">➕</span>Post</button>
+      <button class="nav-btn on"><span class="nav-icon">💬</span>Chats</button>
+      <button class="nav-btn" onclick="go('profile')"><span class="nav-icon">👤</span>Profile</button>
+    </div>
+  </div>
+
+  <!-- COMPOSE -->
+  <div class="screen" id="s-compose">
+    <div class="hdr"><button class="back-btn" onclick="go('community')">←</button><div class="hdr-title">Looking to Play</div><button class="post-now-btn" onclick="submitPost()">Post</button></div>
+    <div class="scroll">
+      <div style="display:flex;gap:12px;padding:14px 16px 0">
+        <div class="compose-av">🏌️</div>
+        <div style="flex:1">
+          <div style="font-size:13px;font-weight:600;margin-bottom:5px">Nathaniel H. <span style="color:var(--green-light);font-size:11px">· HCP 12.4</span></div>
+          <textarea id="compose-txt" class="compose-area" rows="4" placeholder="Anyone down for 18 this weekend? Looking for 2-3 chill players around my handicap in Ann Arbor..."></textarea>
+        </div>
+      </div>
+      <div style="padding:12px 16px 0">
+        <span class="form-lbl" style="padding:0;margin-bottom:8px;display:block">Tag your vibe</span>
+        <div class="vibe-grid" id="compose-vibes">
+          <button class="vibe-btn" onclick="this.classList.toggle('sel')">This Weekend</button>
+          <button class="vibe-btn" onclick="this.classList.toggle('sel')">Weekday</button>
+          <button class="vibe-btn" onclick="this.classList.toggle('sel')">Morning</button>
+          <button class="vibe-btn" onclick="this.classList.toggle('sel')">Afternoon</button>
+          <button class="vibe-btn" onclick="this.classList.toggle('sel')">Walking</button>
+          <button class="vibe-btn" onclick="this.classList.toggle('sel')">Riding</button>
+          <button class="vibe-btn" onclick="this.classList.toggle('sel')">Casual</button>
+          <button class="vibe-btn" onclick="this.classList.toggle('sel')">Competitive</button>
+          <button class="vibe-btn" onclick="this.classList.toggle('sel')">Beginner OK</button>
+          <button class="vibe-btn" onclick="this.classList.toggle('sel')">Betting OK</button>
+        </div>
+      </div>
+      <div style="padding:12px 16px 0">
+        <span class="form-lbl" style="padding:0;margin-bottom:8px;display:block">Course (optional)</span>
+        <input class="form-input" id="compose-course" placeholder="e.g. Huron Hills GC, Ann Arbor...">
+      </div>
+      <div style="padding:12px 16px 0">
+        <span class="form-lbl" style="padding:0;margin-bottom:8px;display:block">Looking for</span>
+        <div class="time-grid">
+          <button class="time-btn" onclick="selTime(this)">1 player</button>
+          <button class="time-btn sel" onclick="selTime(this)">2 players</button>
+          <button class="time-btn" onclick="selTime(this)">3 players</button>
+          <button class="time-btn" onclick="selTime(this)">Any</button>
+        </div>
+      </div>
+      <div style="height:40px"></div>
+    </div>
+  </div>
+
+  <!-- THREAD -->
+  <div class="screen" id="s-thread">
+    <div class="chat-hdr">
+      <button class="back-btn" onclick="go('community')" style="padding:6px 10px">←</button>
+      <div class="chat-av-sm" id="th-av" style="margin-left:4px">🏌️</div>
+      <div style="flex:1;margin-left:4px"><div class="chat-name" id="th-name">Post</div><div class="chat-sub" id="th-sub">Looking to Play</div></div>
+    </div>
+    <div class="msgs" id="th-msgs"></div>
+    <div class="input-bar">
+      <textarea class="chat-inp" id="th-inp" placeholder="Reply to this post..." rows="1"
+        onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendReply()}"
+        oninput="this.style.height='auto';this.style.height=this.scrollHeight+'px'"></textarea>
+      <button class="send-btn" onclick="sendReply()">➤</button>
+    </div>
+  </div>
+
+  <!-- CHAT -->
+  <div class="screen" id="s-chat">
+    <div class="chat-hdr">
+      <button class="back-btn" onclick="go('community')" style="padding:6px 10px">←</button>
+      <div class="chat-av-sm" id="ch-av" style="margin-left:4px">⛳</div>
+      <div style="flex:1;margin-left:4px"><div class="chat-name" id="ch-name">Chat</div><div class="chat-sub" id="ch-sub"></div></div>
+      <div class="lock-badge">🔒 Private</div>
+    </div>
+    <div class="msgs" id="ch-msgs"></div>
+    <div class="input-bar">
+      <textarea class="chat-inp" id="ch-inp" placeholder="Message..." rows="1"
+        onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendMsg()}"
+        oninput="this.style.height='auto';this.style.height=this.scrollHeight+'px'"></textarea>
+      <button class="send-btn" onclick="sendMsg()">➤</button>
+    </div>
+  </div>
+
+  <!-- PROFILE -->
+  <div class="screen" id="s-profile">
+    <div class="scroll">
+      <div class="profile-hero">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+          <button class="back-btn" onclick="go('home')">←</button>
+          <div style="font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--gray)">My Profile</div>
+          <div style="width:40px"></div>
+        </div>
+        <div style="display:flex;gap:14px;align-items:center">
+          <div class="profile-av-lg">🏌️</div>
+          <div>
+            <div class="profile-name">Nathaniel H.</div>
+            <div style="font-size:12px;color:var(--gray);margin-top:2px">Member since 2024 · Ann Arbor, MI</div>
+            <div class="ver-badge">✓ GHIN Verified · HCP 12.4</div>
+          </div>
+        </div>
+      </div>
+      <div class="stats-row">
+        <div class="stat"><div class="stat-num">87</div><div class="stat-lbl">Trust</div></div>
+        <div class="stat"><div class="stat-num">24</div><div class="stat-lbl">Rounds</div></div>
+        <div class="stat"><div class="stat-num">4.8</div><div class="stat-lbl">Rating</div></div>
+        <div class="stat"><div class="stat-num">12</div><div class="stat-lbl">Connections</div></div>
+      </div>
+      <div class="pref-card">
+        <div class="pref-title">My Vibe Preferences</div>
+        <div class="pref-row"><div class="pref-lbl">Walk vs Ride</div><div class="pref-val">Prefer Walking</div></div>
+        <div class="pref-row"><div class="pref-lbl">Pace of Play</div><div class="pref-val">Fast & Focused</div></div>
+        <div class="pref-row"><div class="pref-lbl">Format</div><div class="pref-val">Stroke Play</div></div>
+        <div class="pref-row"><div class="pref-lbl">Betting</div><div class="pref-val">Friendly OK</div></div>
+        <div class="pref-row"><div class="pref-lbl">Skill Match</div><div class="pref-val">±5 Handicap</div></div>
+      </div>
+      <div class="pref-card" style="margin-top:10px;margin-bottom:10px">
+        <div class="pref-title">Recent Reviews</div>
+        <div class="pref-row">
+          <div><div style="font-size:13px">Marcus T.</div><div style="font-size:11px;color:var(--gray);margin-top:2px">Great pace, knows the rules!</div></div>
+          <div style="color:var(--gold)">★★★★★</div>
+        </div>
+        <div class="pref-row" style="border-bottom:none">
+          <div><div style="font-size:13px">Sofia R.</div><div style="font-size:11px;color:var(--gray);margin-top:2px">Super friendly, great etiquette.</div></div>
+          <div style="color:var(--gold)">★★★★★</div>
+        </div>
+      </div>
+      <div style="height:20px"></div>
+    </div>
+    <div class="nav">
+      <button class="nav-btn" onclick="go('home')"><span class="nav-icon">🏡</span>Home</button>
+      <button class="nav-btn" onclick="go('match')"><span class="nav-icon">🤝</span>Match</button>
+      <button class="nav-btn" onclick="go('posttime')"><span class="nav-icon">➕</span>Post</button>
+      <button class="nav-btn" onclick="go('community')"><span class="nav-icon">💬</span>Chats</button>
+      <button class="nav-btn on"><span class="nav-icon">👤</span>Profile</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+// Navigation
+function go(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('s-' + id).classList.add('active');
+}
+
+// Toast
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// Match actions
+function acceptMatch(id) {
+  const el = document.getElementById(id);
+  el.style.transition = 'all .35s';
+  el.style.opacity = '0';
+  el.style.transform = 'translateX(40px)';
+  setTimeout(() => el.style.display = 'none', 380);
+  toast('✓ Accepted! Group chat unlocked 💬');
+}
+function declineMatch(id) {
+  const el = document.getElementById(id);
+  el.style.transition = 'all .35s';
+  el.style.opacity = '0';
+  el.style.transform = 'translateX(-40px)';
+  setTimeout(() => el.style.display = 'none', 380);
+  toast('Invite declined.');
+}
+
+// Forms
+function selTime(btn) {
+  btn.closest('.time-grid').querySelectorAll('.time-btn').forEach(b => b.classList.remove('sel'));
+  btn.classList.add('sel');
+}
+function postTeeTime() {
+  toast('🏌️ Tee time posted!');
+  setTimeout(() => go('home'), 800);
+}
+
+// Feed tabs
+function switchTab(tab) {
+  document.getElementById('tab-feed').classList.toggle('on', tab === 'feed');
+  document.getElementById('tab-dms').classList.toggle('on', tab === 'dms');
+  document.getElementById('panel-feed').style.display = tab === 'feed' ? 'block' : 'none';
+  document.getElementById('panel-dms').style.display = tab === 'dms' ? 'block' : 'none';
+}
+
+// Feed data
+const seedPosts = [
+  {
+    id:'fp1', av:'M', bg:'background:linear-gradient(135deg,#4a7c24,#7ab648)',
+    author:'Marcus T.', detail:'HCP 8.1 · Trust 92 · Ann Arbor', time:'9:24 AM',
+    body:'Anyone down for a round this Saturday morning? Looking for 1-2 players around 5-15 HCP. Prefer walking, casual scoring. Thinking Huron Hills or Leslie Park.',
+    tags:['This Weekend','Morning','Walking','Casual'],
+    replies:[
+      {from:'Jordan K.',av:'J',text:"I'm in! HCP 11 and I walk every round. What time?",time:'9:31 AM'},
+      {from:'Marcus T.',av:'M',text:'Maybe 8am? Beat the heat. Anyone else?',time:'9:35 AM'},
+    ]
+  },
+  {
+    id:'fp2', av:'S', bg:'background:linear-gradient(135deg,#4a3a80,#7a60cc)',
+    author:'Sofia R.', detail:'HCP 14.3 · Trust 81 · Ann Arbor', time:'Yesterday',
+    body:"New to the area! Just moved from Chicago. Looking for friendly women golfers or mixed groups for a weekday round. Beginner-friendly vibes please 🙏",
+    tags:['Weekday','Casual','Beginner OK','Riding'],
+    replies:[
+      {from:'Rachel W.',av:'R',text:"Welcome!! We have a women's group Tues mornings. DM me!",time:'Yesterday'},
+    ]
+  },
+  {
+    id:'fp3', av:'D', bg:'background:linear-gradient(135deg,#7c4a24,#c98c48)',
+    author:'Derek W.', detail:'HCP 5.7 · Trust 88 · Ypsilanti', time:'2 days ago',
+    body:'Looking for a 4th for next Sunday. We have 3 serious players (HCP 4-8). Fast pace, walking, stroke play. Friendly nassau on the line 💰',
+    tags:['This Weekend','Competitive','Walking','Betting OK'],
+    replies:[]
+  }
+];
+
+let userPosts = [];
+let extraReplies = {};
+let activeThread = null;
+
+function allPosts() { return [...userPosts, ...seedPosts]; }
+
+function renderFeed() {
+  const list = document.getElementById('feed-list');
+  list.innerHTML = '';
+  allPosts().forEach(p => {
+    const rc = (p.replies ? p.replies.length : 0) + (extraReplies[p.id] ? extraReplies[p.id].length : 0);
+    const isMe = userPosts.some(x => x.id === p.id);
+    const tagHtml = (p.tags||[]).map(t => `<span class="vibe-tag tag-g" style="font-size:9px">${t}</span>`).join('');
+    const d = document.createElement('div');
+    d.className = 'fp';
+    d.innerHTML = `
+      <div class="fp-top">
+        <div class="fp-av" style="${p.bg}">${p.av}</div>
+        <div style="flex:1"><div class="fp-author">${p.author}${isMe?'<span class="mine-badge">You</span>':''}</div><div class="fp-detail">${p.detail} · ${p.time}</div></div>
+      </div>
+      <div class="fp-body">${p.body}</div>
+      <div class="tags" style="margin-top:8px">${tagHtml}</div>
+      <div class="fp-footer">
+        <div class="fp-ct">${rc > 0 ? '💬 ' + rc + ' ' + (rc===1?'reply':'replies') : 'No replies yet — be first!'}</div>
+        <button class="fp-reply" onclick="openThread('${p.id}')">Reply →</button>
+      </div>`;
+    list.appendChild(d);
+  });
+}
+
+function openThread(pid) {
+  activeThread = pid;
+  const p = allPosts().find(x => x.id === pid);
+  if (!p) return;
+
+  document.getElementById('th-av').textContent = p.av;
+  document.getElementById('th-av').style.cssText = p.bg + ';width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700;border:2px solid rgba(201,168,76,.3);flex-shrink:0;';
+  document.getElementById('th-name').textContent = p.author;
+  document.getElementById('th-sub').textContent = 'Looking to Play · Ann Arbor';
+
+  const c = document.getElementById('th-msgs');
+  c.innerHTML = '';
+
+  const tagHtml = (p.tags||[]).map(t => `<span class="vibe-tag tag-g" style="font-size:9px">${t}</span>`).join('');
+  const op = document.createElement('div');
+  op.className = 'thread-op';
+  op.innerHTML = `
+    <div class="thread-op-top">
+      <div style="${p.bg};width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700;border:2px solid rgba(201,168,76,.3);flex-shrink:0">${p.av}</div>
+      <div><div style="font-size:14px;font-weight:600">${p.author}</div><div style="font-size:10px;color:var(--gray)">${p.detail} · ${p.time}</div></div>
+    </div>
+    <div style="font-size:13px;line-height:1.55">${p.body}</div>
+    <div class="tags" style="margin-top:8px">${tagHtml}</div>`;
+  c.appendChild(op);
+
+  const div = document.createElement('div');
+  div.className = 'thread-divider';
+  div.textContent = 'Replies';
+  c.appendChild(div);
+
+  const allR = [...(p.replies||[]), ...(extraReplies[pid]||[])];
+  if (allR.length === 0) {
+    const empty = document.createElement('div');
+    empty.style.cssText = 'text-align:center;color:var(--gray);font-size:13px;padding:22px 0';
+    empty.textContent = 'No replies yet — say hi 👋';
+    c.appendChild(empty);
+  } else {
+    allR.forEach(r => {
+      const row = document.createElement('div');
+      row.className = 'msg-row' + (r.mine ? ' me' : '');
+      row.style.padding = '0 4px';
+      if (r.mine) {
+        row.innerHTML = `<div class="bub-wrap"><div class="bubble">${r.text}</div><div class="msg-time">${r.time}</div></div>`;
+      } else {
+        row.innerHTML = `<div class="msg-av">${r.av}</div><div class="bub-wrap"><div class="sender-name">${r.from}</div><div class="bubble">${r.text}</div><div class="msg-time">${r.time}</div></div>`;
+      }
+      c.appendChild(row);
+    });
+  }
+
+  go('thread');
+  setTimeout(() => { c.scrollTop = c.scrollHeight; }, 60);
+}
+
+function sendReply() {
+  const inp = document.getElementById('th-inp');
+  const text = inp.value.trim();
+  if (!text || !activeThread) return;
+  const t = new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+  if (!extraReplies[activeThread]) extraReplies[activeThread] = [];
+  extraReplies[activeThread].push({mine:true, text, time:t});
+  inp.value = ''; inp.style.height = 'auto';
+  openThread(activeThread);
+  toast('Reply sent! 💬');
+}
+
+function submitPost() {
+  const text = document.getElementById('compose-txt').value.trim();
+  if (!text) { toast('Write something first!'); return; }
+  const tags = [...document.querySelectorAll('#compose-vibes .vibe-btn.sel')].map(b => b.textContent);
+  const course = document.getElementById('compose-course').value.trim();
+  const newPost = {
+    id: 'u' + Date.now(),
+    av: '🏌️', bg: 'background:linear-gradient(135deg,#4a7c24,#c9a84c)',
+    author: 'Nathaniel H.', detail: 'HCP 12.4 · Trust 87 · Ann Arbor',
+    time: new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}),
+    body: text + (course ? '\n📍 ' + course : ''),
+    tags, replies: []
+  };
+  userPosts.unshift(newPost);
+  document.getElementById('compose-txt').value = '';
+  document.getElementById('compose-course').value = '';
+  document.querySelectorAll('#compose-vibes .vibe-btn.sel').forEach(b => b.classList.remove('sel'));
+  renderFeed();
+  go('community');
+  switchTab('feed');
+  toast('Posted to community! 🏌️');
+}
+
+// Chat data
+const chatData = {
+  group:{
+    name:'Huron Hills — 8:24 AM Group', sub:'Marcus T., Sofia R., You · 3 members', av:'⛳',
+    msgs:[
+      {sys:'🔒 End-to-end encrypted. Only accepted members can see this.'},
+      {date:'Today'},
+      {from:'Marcus T.',av:'M',text:'Hey everyone! Pumped for tomorrow ⛳',time:'8:02 AM'},
+      {from:'Sofia R.',av:'S',text:'Same! Are we walking or riding?',time:'8:14 AM'},
+      {from:'Marcus T.',av:'M',text:'Anyone want to grab a cart together?',time:'9:38 AM'},
+    ]
+  },
+  dm1:{
+    name:'Marcus T.', sub:'HCP 8.1 · Trust 92 · Verified', av:'M',
+    msgs:[
+      {sys:'🔒 Only you and Marcus can see this.'},
+      {date:'Yesterday'},
+      {from:'Marcus T.',av:'M',text:'Hey! Excited to join your group tomorrow.',time:'4:10 PM'},
+      {mine:true,text:'Welcome! Should be a great round.',time:'4:22 PM'},
+      {from:'Marcus T.',av:'M',text:'See you on the first tee 🏌️',time:'4:25 PM'},
+    ]
+  },
+  dm2:{
+    name:'Sofia R.', sub:'HCP 14.3 · Trust 81 · Verified', av:'S',
+    msgs:[
+      {sys:'🔒 Only you and Sofia can see this.'},
+      {date:'Monday'},
+      {from:'Sofia R.',av:'S',text:'That was such a fun round!',time:'2:30 PM'},
+      {mine:true,text:'Totally! Love the pace we kept.',time:'2:45 PM'},
+      {mine:true,text:'Same time next week?',time:'2:46 PM'},
+    ]
+  },
+  marcus:{
+    name:'Marcus T. — Pending', sub:'HCP 8.1 · 91% Vibe Match · Pre-match chat', av:'M',
+    msgs:[
+      {sys:'💬 Pre-match chat — say hi before deciding. No personal info shared until you accept.'},
+      {date:'Today'},
+      {from:'Marcus T.',av:'M',text:'Hey! Saw your 8:24 at Huron Hills. Would love to join 🏌️',time:'9:02 AM'},
+      {from:'Marcus T.',av:'M',text:'I walk every round and like a solid pace. Casual about scoring.',time:'9:03 AM'},
+    ]
+  },
+  sofia:{
+    name:'Sofia R. — Pending', sub:'HCP 14.3 · 78% Vibe Match · Pre-match chat', av:'S',
+    msgs:[
+      {sys:'💬 Pre-match chat — say hi before deciding. No personal info shared until you accept.'},
+      {date:'Today'},
+      {from:'Sofia R.',av:'S',text:'Hi! Applied for your 8:24 at Huron Hills. First time there, any tips?',time:'8:50 AM'},
+    ]
+  },
+  derek:{
+    name:'Derek W. — Pending', sub:'HCP 5.7 · 65% Vibe Match · Pre-match chat', av:'D',
+    msgs:[
+      {sys:'💬 Pre-match chat — say hi before deciding. No personal info shared until you accept.'},
+      {date:'Today'},
+      {from:'Derek W.',av:'D',text:'Yo! Low-key competitive here. Do you guys usually keep score?',time:'9:15 AM'},
+    ]
+  }
+};
+
+let curChat = null;
+const extraMsgs = {};
+
+function openChat(id) {
+  curChat = id;
+  const d = chatData[id];
+  document.getElementById('ch-av').textContent = d.av;
+  document.getElementById('ch-name').textContent = d.name;
+  document.getElementById('ch-sub').textContent = d.sub;
+  renderChat(id);
+  go('chat');
+  setTimeout(() => {
+    const c = document.getElementById('ch-msgs');
+    c.scrollTop = c.scrollHeight;
+  }, 60);
+}
+
+function renderChat(id) {
+  const d = chatData[id];
+  const c = document.getElementById('ch-msgs');
+  c.innerHTML = '';
+  const all = [...d.msgs, ...(extraMsgs[id]||[])];
+  all.forEach(m => {
+    if (m.sys) {
+      const el = document.createElement('div');
+      el.className = 'sys-msg'; el.textContent = m.sys;
+      c.appendChild(el);
+    } else if (m.date) {
+      const el = document.createElement('div');
+      el.className = 'date-div'; el.textContent = m.date;
+      c.appendChild(el);
+    } else if (m.mine) {
+      const row = document.createElement('div');
+      row.className = 'msg-row me';
+      row.innerHTML = `<div class="bub-wrap"><div class="bubble">${m.text}</div><div class="msg-time">${m.time}</div></div>`;
+      c.appendChild(row);
+    } else {
+      const row = document.createElement('div');
+      row.className = 'msg-row';
+      row.innerHTML = `<div class="msg-av">${m.av}</div><div class="bub-wrap"><div class="sender-name">${m.from}</div><div class="bubble">${m.text}</div><div class="msg-time">${m.time}</div></div>`;
+      c.appendChild(row);
+    }
+  });
+}
+
+function sendMsg() {
+  const inp = document.getElementById('ch-inp');
+  const text = inp.value.trim();
+  if (!text || !curChat) return;
+  const t = new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+  if (!extraMsgs[curChat]) extraMsgs[curChat] = [];
+  extraMsgs[curChat].push({mine:true, text, time:t});
+  inp.value = ''; inp.style.height = 'auto';
+  renderChat(curChat);
+  const c = document.getElementById('ch-msgs');
+  c.scrollTop = c.scrollHeight;
+}
+
+// Init
+renderFeed();
+</script>
+</body>
+</html>
